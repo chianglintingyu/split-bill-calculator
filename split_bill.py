@@ -19,10 +19,22 @@ def average_share(expenses, members):
     return total_amount(expenses) / len(members)
 
 
+def validate(expenses, members):
+    """檢查成員與支出資料，不合理就丟出 ValueError。"""
+    if not members:
+        raise ValueError("至少要有一位成員")
+    for e in expenses:
+        if e["payer"] not in members:
+            raise ValueError(f"付款人不在成員名單中：{e['payer']}")
+        if type(e["amount"]) is not int or e["amount"] <= 0:
+            raise ValueError(f"金額必須是正整數：{e['amount']}")
+
+
 def settle(expenses, members):
-    """算出誰該付給誰多少錢。"""
-    share = total_amount(expenses) // len(members)
-    balances = {m: -share for m in members}
+    """算出誰該付給誰多少錢；除不盡的零頭由前幾位成員各多付 1 元。"""
+    validate(expenses, members)
+    share, extra = divmod(total_amount(expenses), len(members))
+    balances = {m: -(share + (i < extra)) for i, m in enumerate(members)}
     for e in expenses:
         balances[e["payer"]] += e["amount"]
     debtors = [[m, -b] for m, b in balances.items() if b < 0]
