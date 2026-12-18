@@ -30,13 +30,19 @@ def validate(expenses, members):
             raise ValueError(f"金額必須是正整數：{e['amount']}")
 
 
-def settle(expenses, members):
-    """算出誰該付給誰多少錢；除不盡的零頭由前幾位成員各多付 1 元。"""
+def member_balances(expenses, members):
+    """每人淨額：正數代表應收，負數代表應付；零頭由前幾位成員各多付 1 元。"""
     validate(expenses, members)
     share, extra = divmod(total_amount(expenses), len(members))
     balances = {m: -(share + (i < extra)) for i, m in enumerate(members)}
     for e in expenses:
         balances[e["payer"]] += e["amount"]
+    return balances
+
+
+def settle(expenses, members):
+    """算出誰該付給誰多少錢。"""
+    balances = member_balances(expenses, members)
     debtors = [[m, -b] for m, b in balances.items() if b < 0]
     creditors = [[m, b] for m, b in balances.items() if b > 0]
     transfers = []
@@ -52,8 +58,24 @@ def settle(expenses, members):
     return transfers
 
 
+def make_report(expenses, members):
+    """整理成完整的分帳報告。"""
+    validate(expenses, members)
+    lines = ["===== 分帳報告 ====="]
+    for e in expenses:
+        lines.append(f"{e['item']}：{e['amount']} 元（{e['payer']} 先付）")
+    lines.append(f"總支出：{total_amount(expenses)} 元")
+    lines.append(f"每人平均：{average_share(expenses, members):.1f} 元")
+    for name, balance in member_balances(expenses, members).items():
+        status = "應收" if balance > 0 else "應付" if balance < 0 else "結清"
+        lines.append(f"{name}：{status} {abs(balance)} 元")
+    for debtor, creditor, amount in settle(expenses, members):
+        lines.append(f"{debtor} → {creditor}：{amount} 元")
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
-    print(f"總支出：{total_amount(EXPENSES)} 元")
-    print(f"每人平均：{average_share(EXPENSES, MEMBERS):.1f} 元")
-    for debtor, creditor, amount in settle(EXPENSES, MEMBERS):
-        print(f"{debtor} → {creditor}：{amount} 元")
+    try:
+        print(make_report(EXPENSES, MEMBERS))
+    except ValueError as error:
+        print(f"資料有誤：{error}")
