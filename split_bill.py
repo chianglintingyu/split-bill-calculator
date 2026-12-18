@@ -19,6 +19,29 @@ def average_share(expenses, members):
     return total_amount(expenses) / len(members)
 
 
+def settle(expenses, members):
+    """算出誰該付給誰多少錢。"""
+    share = total_amount(expenses) // len(members)
+    balances = {m: -share for m in members}
+    for e in expenses:
+        balances[e["payer"]] += e["amount"]
+    debtors = [[m, -b] for m, b in balances.items() if b < 0]
+    creditors = [[m, b] for m, b in balances.items() if b > 0]
+    transfers = []
+    while debtors and creditors:
+        pay = min(debtors[0][1], creditors[0][1])
+        transfers.append((debtors[0][0], creditors[0][0], pay))
+        debtors[0][1] -= pay
+        creditors[0][1] -= pay
+        if debtors[0][1] == 0:
+            debtors.pop(0)
+        if creditors[0][1] == 0:
+            creditors.pop(0)
+    return transfers
+
+
 if __name__ == "__main__":
     print(f"總支出：{total_amount(EXPENSES)} 元")
     print(f"每人平均：{average_share(EXPENSES, MEMBERS):.1f} 元")
+    for debtor, creditor, amount in settle(EXPENSES, MEMBERS):
+        print(f"{debtor} → {creditor}：{amount} 元")
