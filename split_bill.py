@@ -14,5 +14,11 @@ def total_amount(expenses):
     return sum(e["amount"] for e in expenses)
 
 
+def average_share(expenses, members):
+    """計算每人平均應分攤的金額。"""
+    return total_amount(expenses) / len(members)
+
+
 if __name__ == "__main__":
     print(f"總支出：{total_amount(EXPENSES)} 元")
+    print(f"每人平均：{average_share(EXPENSES, MEMBERS):.1f} 元")
