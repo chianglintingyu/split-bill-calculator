@@ -36,7 +36,7 @@ def member_balances(expenses, members):
     share, extra = divmod(total_amount(expenses), len(members))
     balances = {m: -(share + (i < extra)) for i, m in enumerate(members)}
     for e in expenses:
-        balances[e["payer"]] -= e["amount"]
+        balances[e["payer"]] += e["amount"]
     return balances
 
 
